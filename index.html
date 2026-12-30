@@ -166,13 +166,7 @@ const img=new Image();
 const bardockSheets={};
 const bardockAssetNames={
  idle:'02_MOVIMENTO/IDLE_8x4_64x96.png',
- walk:'02_MOVIMENTO/WALK_8x6_64x96.png',
- run:'02_MOVIMENTO/RUN_8x6.png',
- attack:'03_COMBATE/ATTACK_8x3.png',
- ki:'03_COMBATE/KI_SHOT_8x3.png',
- guard:'04_DEFESA_DANO_QUEDA/GUARD_8x2.png',
- hurt:'04_DEFESA_DANO_QUEDA/HURT_8x2.png',
- fall:'04_DEFESA_DANO_QUEDA/FALL_8x3.png'
+ walk:'02_MOVIMENTO/WALK_8x6_64x96.png'
 };
 async function loadBardockSpriteArchive(){
  try{
@@ -201,10 +195,17 @@ async function loadBardockSpriteArchive(){
    else throw new Error('Compressão ZIP não suportada: '+entry.method);
    const image=new Image(),url=URL.createObjectURL(new Blob([raw],{type:'image/png'}));
    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Falha ao abrir '+name));image.src=url});
-   bardockSheets[key]=image;
+   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+   const cc=canvas.getContext('2d',{willReadFrequently:true});cc.drawImage(image,0,0);
+   const pixels=cc.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+   for(let i=0;i<data.length;i+=4){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    if(g>90&&g>r*1.28&&g>b*1.28){data[i+3]=0}
+   }
+   cc.putImageData(pixels,0,0);bardockSheets[key]=canvas;URL.revokeObjectURL(url);
   }
   const pc=document.getElementById('bardockPortrait');
-  if(pc&&bardockSheets.idle){const cc=pc.getContext('2d'),im=bardockSheets.idle;cc.clearRect(0,0,pc.width,pc.height);cc.imageSmoothingEnabled=false;cc.drawImage(im,0,0,im.naturalWidth/4,im.naturalHeight/8,0,0,pc.width,pc.height)}
+  if(pc&&bardockSheets.idle){const cc=pc.getContext('2d'),im=bardockSheets.idle;cc.clearRect(0,0,pc.width,pc.height);cc.imageSmoothingEnabled=false;cc.drawImage(im,0,0,64,96,0,0,pc.width,pc.height)}
   window.bardockSpritesReady=true;
  }catch(error){console.error('[Bardock sprites]',error);window.bardockSpritesError=String(error)}
 }
@@ -261,18 +262,13 @@ function drawBardock(x,y,frame,dir='down',scale=1,form=0){
   const fw=imgOozaru.naturalWidth/6,fh=imgOozaru.naturalHeight/4,idx=((frame%6)+6)%6;
   ctx.drawImage(imgOozaru,idx*fw,Math.min(3,Math.floor(row/2))*fh,fw,fh,-91*scale,-158*scale+bob,182*scale,158*scale);
  }else{
-  let state='idle',frames=4;
-  if(p.hurt) {state='hurt';frames=2}
-  else if(p.fall) {state='fall';frames=3}
-  else if(p.guard) {state='guard';frames=2}
-  else if(p.attack) {state='attack';frames=3}
-  else if(p.firing) {state='ki';frames=3}
-  else if(Math.hypot(p.vx,p.vy)>24) {state=Math.hypot(p.vx,p.vy)>p.speed*.78?'run':'walk';frames=6}
+  const moving=Math.hypot(p.vx,p.vy)>24;
+  const state=moving?'walk':'idle',frames=moving?6:4;
   const sheet=bardockSheets[state]||bardockSheets.idle;
-  if(sheet&&sheet.complete&&sheet.naturalWidth){
-   const fw=sheet.naturalWidth/frames,fh=sheet.naturalHeight/8,idx=Math.min(frames-1,Math.floor((p.anim*1.7)%(frames)));
+  if(sheet&&sheet.width&&sheet.height){
+   const fw=64,fh=96,idx=Math.min(frames-1,Math.floor((p.anim*(moving?1.7:1.15))%frames));
    ctx.imageSmoothingEnabled=false;
-   ctx.drawImage(sheet,idx*fw,row*fh,fw,fh,-48*scale,-128*scale+bob,96*scale,128*scale);
+   ctx.drawImage(sheet,idx*fw,row*fh,fw,fh,-32*scale,-96*scale+bob,64*scale,96*scale);
   }else if(img.complete&&img.naturalWidth){
    ctx.imageSmoothingEnabled=false;
    ctx.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,-48*scale,-128*scale+bob,96*scale,128*scale);
