@@ -1,0 +1,11 @@
+{
+  "name": "Dragon Ball - Bardock",
+  "short_name": "Bardock RPG",
+  "description": "RPG 2D top-down no Planeta Plant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#10151d",
+  "theme_color": "#10151d"
+}
