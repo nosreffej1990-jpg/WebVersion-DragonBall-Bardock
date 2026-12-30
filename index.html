@@ -38,6 +38,43 @@ body.app-standalone-layout .skill-wheel,body.pseudo-fullscreen .skill-wheel{posi
 @media(orientation:portrait){body.app-standalone-layout main:before,body.pseudo-fullscreen main:before{content:'Gire o iPhone para jogar na horizontal';position:absolute;inset:0;z-index:100002;display:grid;place-items:center;background:#10151d;color:#fff;font:700 18px system-ui;text-align:center}}
 
 
+
+/* DualSense: modo de jogo expandido independente do fullscreen/PWA. */
+html.dualsense-expanded,html.dualsense-expanded body{
+ width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;
+}
+body.dualsense-expanded{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:0!important;margin:0!important;padding:0!important;display:block!important;
+}
+body.dualsense-expanded main{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ max-width:none!important;min-width:0!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:0!important;display:block!important;overflow:hidden!important;
+}
+body.dualsense-expanded .topbar,
+body.dualsense-expanded main>p,
+body.dualsense-expanded .hint,
+body.dualsense-expanded .controls{display:none!important}
+body.dualsense-expanded .stage{
+ position:absolute!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+ margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;
+}
+body.dualsense-expanded .stage canvas{
+ display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;
+}
+body.dualsense-expanded .skill-wheel{
+ position:fixed!important;left:max(12px,env(safe-area-inset-left))!important;
+ bottom:max(12px,env(safe-area-inset-bottom))!important;top:auto!important;right:auto!important;
+ z-index:100001!important;
+}
+@media(orientation:portrait){body.dualsense-expanded:after{
+ content:'Gire o iPhone para jogar na horizontal';position:fixed;inset:0;z-index:100009;
+ display:grid;place-items:center;background:#10151d;color:#fff;font:700 18px system-ui;
+}}
+
 /* DualSense: liberar também a coluna reservada aos controles touch. */
 body.dualsense-connected.app-standalone-layout main,
 body.dualsense-connected.pseudo-fullscreen main{
@@ -165,7 +202,7 @@ function startSuper(type){
  burst(p.x,p.y-62,c.color,type==='genki'?48:34,type==='genki'?7:6)
 }
 function selectWheel(i){if(!activeWheel)return;const type=activeWheel;if(type==='tech'){if(i===0){dodge();burst(p.x,p.y-35,'#7feaff',22,7)}if(i===1){fire();burst(p.x,p.y-65,'#48caff',12,4)}if(i===2){strike();burst(p.x,p.y-65,'#ffd36a',18,6)}if(i===3){p.ki=Math.max(0,p.ki-10);fire();burst(p.x,p.y-65,'#b78aff',24,8)}}else if(type==='forms'){previousForm=p.form;p.form=i;p.speed=i===1?205:i===2?175:155;p.ki=Math.min(100,p.ki+10);formAura=150;transformFX=42;burst(p.x,p.y-55,['#55d7ff','#d7a34a','#ffe45e','#e9f5ff'][i],42,8)}else{if(i===0)startSuper('kame');else if(i===1)startSuper('genki');else if(i===2)startSuper('final');else startSuper('wave')}hideWheel()}
-function update(dt=1/60){tick++;dt=Math.min(dt,0.04);const gp=readGamepad();if(gamepadDebug&&tick%12===0)renderGamepadDiag(gp);document.body.classList.toggle('dualsense-connected',!!gp.connected);document.documentElement.classList.toggle('dualsense-connected',!!gp.connected);const touchControls=document.querySelector('.controls');if(touchControls){touchControls.style.display=gp.connected?'none':'';touchControls.style.visibility=gp.connected?'hidden':'';touchControls.style.pointerEvents=gp.connected?'none':''}let dx=(keys.right?1:0)-(keys.left?1:0)+(gp.x||0),dy=(keys.down?1:0)-(keys.up?1:0)+(gp.y||0);dx=Math.max(-1,Math.min(1,dx));dy=Math.max(-1,Math.min(1,dy));if(Math.hypot(dx,dy)>1){const n=Math.hypot(dx,dy);dx/=n;dy/=n}const accel=1250,friction=1500,max=p.speed*(p.dodge?2.25:1);if(dx||dy){p.vx+=dx*accel*dt;p.vy+=dy*accel*dt;if(Math.abs(dx)>Math.abs(dy))p.dir=dx>0?'right':'left';else if(dy)p.dir=dy>0?'down':'up';p.anim+=dt*12}else{const v=Math.hypot(p.vx,p.vy);if(v>0){const nv=Math.max(0,v-friction*dt);p.vx*=nv/v;p.vy*=nv/v}}const v=Math.hypot(p.vx,p.vy);if(v>max){p.vx=p.vx/v*max;p.vy=p.vy/v*max}p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(40,Math.min(W-40,p.x));p.y=Math.max(100,Math.min(H-20,p.y));if(p.attack){p.attack--;if(p.attack<=0&&comboQueue>0){comboQueue--;strike()}}if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){comboStage=0;comboQueue=0}}if(p.dodge)p.dodge--;if(p.superMove){p.superMove.time-=dt;if(p.superMove.time<=0){if(p.superMove.phase==='charge'){p.superMove.phase='fire';p.superMove.time=({kame:.85,genki:1.25,final:.95,wave:1.05})[p.superMove.type]||.9;const d=p.dir;specials.push({type:p.superMove.type,x:p.x,y:p.y-65,dir:d,time:p.superMove.time,max:p.superMove.time,hit:false});const colors={kame:'#8ce8ff',genki:'#b6f5ff',final:'#ffd28a',wave:'#d9b4ff'};burst(p.x,p.y-65,colors[p.superMove.type]||'#8ce8ff',65,11)}else p.superMove=null}}if(formAura)formAura--;if(superFlash)superFlash--;if(transformFX)transformFX--;for(let i=fx.length-1;i>=0;i--){const a=fx[i];a.x+=a.vx;a.y+=a.vy;a.vx*=.96;a.vy*=.96;a.life--;if(a.life<=0)fx.splice(i,1)}p.charging=gp.charge||held.charge;if(p.inv)p.inv--;if(p.jump)p.jump--;if(gp.l2&&gp.r2){if(activeWheel!=='super')showWheel('super')}else if(gp.l2){if(activeWheel!=='tech')showWheel('tech')}else if(gp.r2){if(activeWheel!=='forms')showWheel('forms')}else if(activeWheel)hideWheel();if(gp.menuHeld){if(activeWheel){const idx=gp.face.findIndex(v=>v);if(idx>=0&&wheelCooldown<=0){selectWheel(idx);wheelCooldown=.22}}}else{if(gp.jump&&!gamepadEdge.jump)jump();if(gp.dodge&&!gamepadEdge.dodge)dodge();if(gp.attack&&!gamepadEdge.attack)strike();if(gp.ki&&!gamepadEdge.ki)fire();if(gp.interact&&!gamepadEdge.interact)document.getElementById('goal').textContent='Interação: área investigada';}if(wheelCooldown>0)wheelCooldown-=dt;if((gp.charge&&!gp.menuHeld)||held.charge)chargeKi(dt);gamepadEdge.jump=gp.jump;gamepadEdge.dodge=gp.dodge;gamepadEdge.attack=gp.attack;gamepadEdge.ki=gp.ki;gamepadEdge.interact=gp.interact;
+function update(dt=1/60){tick++;dt=Math.min(dt,0.04);const gp=readGamepad();if(gamepadDebug&&tick%12===0)renderGamepadDiag(gp);document.body.classList.toggle('dualsense-connected',!!gp.connected);document.documentElement.classList.toggle('dualsense-connected',!!gp.connected);document.body.classList.toggle('dualsense-expanded',!!gp.connected);document.documentElement.classList.toggle('dualsense-expanded',!!gp.connected);const touchControls=document.querySelector('.controls');if(touchControls){touchControls.style.display=gp.connected?'none':'';touchControls.style.visibility=gp.connected?'hidden':'';touchControls.style.pointerEvents=gp.connected?'none':''}let dx=(keys.right?1:0)-(keys.left?1:0)+(gp.x||0),dy=(keys.down?1:0)-(keys.up?1:0)+(gp.y||0);dx=Math.max(-1,Math.min(1,dx));dy=Math.max(-1,Math.min(1,dy));if(Math.hypot(dx,dy)>1){const n=Math.hypot(dx,dy);dx/=n;dy/=n}const accel=1250,friction=1500,max=p.speed*(p.dodge?2.25:1);if(dx||dy){p.vx+=dx*accel*dt;p.vy+=dy*accel*dt;if(Math.abs(dx)>Math.abs(dy))p.dir=dx>0?'right':'left';else if(dy)p.dir=dy>0?'down':'up';p.anim+=dt*12}else{const v=Math.hypot(p.vx,p.vy);if(v>0){const nv=Math.max(0,v-friction*dt);p.vx*=nv/v;p.vy*=nv/v}}const v=Math.hypot(p.vx,p.vy);if(v>max){p.vx=p.vx/v*max;p.vy=p.vy/v*max}p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=Math.max(40,Math.min(W-40,p.x));p.y=Math.max(100,Math.min(H-20,p.y));if(p.attack){p.attack--;if(p.attack<=0&&comboQueue>0){comboQueue--;strike()}}if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0){comboStage=0;comboQueue=0}}if(p.dodge)p.dodge--;if(p.superMove){p.superMove.time-=dt;if(p.superMove.time<=0){if(p.superMove.phase==='charge'){p.superMove.phase='fire';p.superMove.time=({kame:.85,genki:1.25,final:.95,wave:1.05})[p.superMove.type]||.9;const d=p.dir;specials.push({type:p.superMove.type,x:p.x,y:p.y-65,dir:d,time:p.superMove.time,max:p.superMove.time,hit:false});const colors={kame:'#8ce8ff',genki:'#b6f5ff',final:'#ffd28a',wave:'#d9b4ff'};burst(p.x,p.y-65,colors[p.superMove.type]||'#8ce8ff',65,11)}else p.superMove=null}}if(formAura)formAura--;if(superFlash)superFlash--;if(transformFX)transformFX--;for(let i=fx.length-1;i>=0;i--){const a=fx[i];a.x+=a.vx;a.y+=a.vy;a.vx*=.96;a.vy*=.96;a.life--;if(a.life<=0)fx.splice(i,1)}p.charging=gp.charge||held.charge;if(p.inv)p.inv--;if(p.jump)p.jump--;if(gp.l2&&gp.r2){if(activeWheel!=='super')showWheel('super')}else if(gp.l2){if(activeWheel!=='tech')showWheel('tech')}else if(gp.r2){if(activeWheel!=='forms')showWheel('forms')}else if(activeWheel)hideWheel();if(gp.menuHeld){if(activeWheel){const idx=gp.face.findIndex(v=>v);if(idx>=0&&wheelCooldown<=0){selectWheel(idx);wheelCooldown=.22}}}else{if(gp.jump&&!gamepadEdge.jump)jump();if(gp.dodge&&!gamepadEdge.dodge)dodge();if(gp.attack&&!gamepadEdge.attack)strike();if(gp.ki&&!gamepadEdge.ki)fire();if(gp.interact&&!gamepadEdge.interact)document.getElementById('goal').textContent='Interação: área investigada';}if(wheelCooldown>0)wheelCooldown-=dt;if((gp.charge&&!gp.menuHeld)||held.charge)chargeKi(dt);gamepadEdge.jump=gp.jump;gamepadEdge.dodge=gp.dodge;gamepadEdge.attack=gp.attack;gamepadEdge.ki=gp.ki;gamepadEdge.interact=gp.interact;
  for(const e of foes)if(e.alive&&Math.hypot(e.x-p.x,e.y-p.y)<250){let d=Math.hypot(e.x-p.x,e.y-p.y);if(d>48){e.x+=(p.x-e.x)/d*.55;e.y+=(p.y-e.y)/d*.55}else if(tick%55===0&&p.inv===0)p.hp=Math.max(0,p.hp-5)}
  for(const s of shots){
  s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
