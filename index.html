@@ -36,6 +36,20 @@ body.app-standalone-layout .actions,body.pseudo-fullscreen .actions{transform:sc
 body.app-standalone-layout .skill-wheel,body.pseudo-fullscreen .skill-wheel{position:fixed!important;z-index:100001!important}
 @media(max-width:600px) and (orientation:landscape){body.app-standalone-layout main,body.pseudo-fullscreen main{grid-template-columns:minmax(0,1fr) 132px!important;gap:4px!important;padding:4px!important}body.app-standalone-layout .controls,body.pseudo-fullscreen .controls{gap:4px!important;padding:2px!important}body.app-standalone-layout .pad,body.pseudo-fullscreen .pad,body.app-standalone-layout .actions,body.pseudo-fullscreen .actions{transform:scale(.76)!important}}
 @media(orientation:portrait){body.app-standalone-layout main:before,body.pseudo-fullscreen main:before{content:'Gire o iPhone para jogar na horizontal';position:absolute;inset:0;z-index:100002;display:grid;place-items:center;background:#10151d;color:#fff;font:700 18px system-ui;text-align:center}}
+
+/* Overrides finais: os layouts imersivos não podem reexibir controles com DualSense. */
+body.dualsense-connected .controls,
+body.app-standalone-layout.dualsense-connected .controls,
+body.pseudo-fullscreen.dualsense-connected .controls{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+body.dualsense-connected .skill-wheel,
+body.app-standalone-layout.dualsense-connected .skill-wheel,
+body.pseudo-fullscreen.dualsense-connected .skill-wheel{
+ position:fixed!important;left:max(12px,env(safe-area-inset-left))!important;
+ right:auto!important;top:auto!important;bottom:max(12px,env(safe-area-inset-bottom))!important;
+ transform:none!important;z-index:100001!important;
+}
 </style></head><body><main>
 <div class="topbar"><h1>DRAGON BALL — BARDOCK</h1><button class="fullscreen" id="fullscreenBtn" type="button">⛶ TELA CHEIA</button></div><p>RPG 2D Top-Down · Planeta Plant · Protótipo de exploração e combate</p>
 <div class="stage"><canvas id="game" width="960" height="540"></canvas>
