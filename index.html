@@ -37,6 +37,28 @@ body.app-standalone-layout .skill-wheel,body.pseudo-fullscreen .skill-wheel{posi
 @media(max-width:600px) and (orientation:landscape){body.app-standalone-layout main,body.pseudo-fullscreen main{grid-template-columns:minmax(0,1fr) 132px!important;gap:4px!important;padding:4px!important}body.app-standalone-layout .controls,body.pseudo-fullscreen .controls{gap:4px!important;padding:2px!important}body.app-standalone-layout .pad,body.pseudo-fullscreen .pad,body.app-standalone-layout .actions,body.pseudo-fullscreen .actions{transform:scale(.76)!important}}
 @media(orientation:portrait){body.app-standalone-layout main:before,body.pseudo-fullscreen main:before{content:'Gire o iPhone para jogar na horizontal';position:absolute;inset:0;z-index:100002;display:grid;place-items:center;background:#10151d;color:#fff;font:700 18px system-ui;text-align:center}}
 
+
+/* DualSense: liberar também a coluna reservada aos controles touch. */
+body.dualsense-connected.app-standalone-layout main,
+body.dualsense-connected.pseudo-fullscreen main{
+ grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ gap:0!important;padding:0!important;
+}
+body.dualsense-connected.app-standalone-layout .stage,
+body.dualsense-connected.pseudo-fullscreen .stage{
+ grid-column:1!important;grid-row:1!important;
+ width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ border:0!important;border-radius:0!important;
+}
+body.dualsense-connected.app-standalone-layout .stage canvas,
+body.dualsense-connected.pseudo-fullscreen .stage canvas{
+ width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ object-fit:contain!important;
+}
+
 /* Overrides finais: os layouts imersivos não podem reexibir controles com DualSense. */
 body.dualsense-connected .controls,
 body.app-standalone-layout.dualsense-connected .controls,
