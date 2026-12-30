@@ -253,7 +253,8 @@ function drawBardock(x,y,frame,dir='down',scale=1,form=0){
  ctx.save();ctx.translate(x,y);
  const bob=Math.sin(tick*.22)*1.8;
  ctx.fillStyle='#20251c88';ctx.beginPath();ctx.ellipse(0,0,form===1?42*scale:27*scale,form===1?15*scale:10*scale,0,0,Math.PI*2);ctx.fill();
- const row=({down:0,downleft:1,left:2,upleft:3,up:4,upright:5,right:6,downright:7})[dir]??0;
+ // Ordem real das linhas da folha: frente, diagonais e costas. L/R corrigidos.
+ const row=({down:0,downleft:7,left:6,upleft:5,up:4,upright:3,right:2,downright:1})[dir]??0;
  ctx.imageSmoothingEnabled=true;
  if(form===2&&imgSSJ.complete&&imgSSJ.naturalWidth){
   const fw=imgSSJ.naturalWidth/6,fh=imgSSJ.naturalHeight/4,idx=((frame%6)+6)%6;
@@ -266,7 +267,9 @@ function drawBardock(x,y,frame,dir='down',scale=1,form=0){
   const state=moving?'walk':'idle',frames=moving?6:4;
   const sheet=bardockSheets[state]||bardockSheets.idle;
   if(sheet&&sheet.width&&sheet.height){
-   const fw=64,fh=96,idx=Math.min(frames-1,Math.floor((p.anim*(moving?1.7:1.15))%frames));
+   const fw=sheet.width/frames,fh=sheet.height/8;
+   // Cadência estável: caminhada ~7,5 fps; idle ~5 fps. Sem saltos de quadros.
+   const idx=moving?Math.floor(tick/8)%frames:Math.floor(tick/12)%frames;
    ctx.imageSmoothingEnabled=false;
    ctx.drawImage(sheet,idx*fw,row*fh,fw,fh,-32*scale,-96*scale+bob,64*scale,96*scale);
   }else if(img.complete&&img.naturalWidth){
