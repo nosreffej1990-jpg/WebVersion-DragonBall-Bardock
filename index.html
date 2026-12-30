@@ -137,6 +137,7 @@ html.dualsense-expanded body.dualsense-expanded .wheel-grid b{width:clamp(22px,2
  html.dualsense-expanded body.dualsense-expanded .wheel-grid span{width:min(11vh,82px)!important;height:min(11vh,82px)!important}
 }
 
+#gamepadActivate{display:none;position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100020;padding:12px 18px;border:2px solid #48d5ff;border-radius:999px;background:#071722f2;color:#fff;font:700 14px system-ui;box-shadow:0 0 22px #35caff66}body.gamepad-needs-activation #gamepadActivate{display:block}body.dualsense-connected #gamepadActivate{display:none}
 /* HUD Dragon Ball - Bardock: composição aprovada */
 .stage{background:#18291d!important}
 .hud{display:flex!important;align-items:center;gap:12px;left:16px!important;top:14px!important;min-width:0!important;width:min(390px,48vw)!important;padding:8px 12px 8px 8px!important;border:2px solid #39bdf4!important;border-radius:8px!important;background:linear-gradient(110deg,#07131deF,#0b1b25d9)!important;box-shadow:0 5px 20px #0007!important;color:#fff!important;font-size:14px!important}
@@ -155,7 +156,7 @@ html.dualsense-expanded body.dualsense-expanded .wheel-grid b{width:clamp(22px,2
 <div class="minimap-frame"><canvas id="minimap" width="180" height="180"></canvas><span>N</span></div></div>
 <div class="controls"><div class="pad" aria-label="Direcional de movimentação"><button data-key="up" aria-label="Mover para cima">▲</button><button data-key="left" aria-label="Mover para esquerda">◀</button><button data-key="right" aria-label="Mover para direita">▶</button><button data-key="down" aria-label="Mover para baixo">▼</button></div><div class="actions" aria-label="Botões de ação"><button data-action="charge" aria-label="Carregar Ki">△<small>CARREGAR</small></button><button data-action="jump" aria-label="Pular">✕<small>PULAR</small></button><button data-action="dodge" aria-label="Esquiva">L1<small>ESQUIVA</small></button><button data-action="attack" aria-label="Soco">□<small>SOCO</small></button><button data-action="ki" aria-label="Disparar Ki">○<small>DISPARO</small></button></div></div>
 <div id="skillWheel" class="skill-wheel" aria-live="polite"></div><pre id="gamepadDiag" aria-live="polite">DIAGNÓSTICO DO CONTROLE
-Iniciando...</pre><div class="hint">Controle: □ soco · △ carregar Ki · ✕ pular · ○ disparar Ki · R1 pular · ✕ interagir · L2 técnicas · R2 transformações · L2+R2 superataques. Teclado: WASD/setas · J soco · K disparo de Ki · Shift esquiva. No celular, use o direcional para movimentar Bardock e os botões redondos para as ações. Protótipo: sprites reais de caminhada de Bardock integrados.</div>
+Iniciando...</pre><button id="gamepadActivate" type="button">ATIVAR CONTROLE DUALSENSE</button><div class="hint">Controle: □ soco · △ carregar Ki · ✕ pular · ○ disparar Ki · R1 pular · ✕ interagir · L2 técnicas · R2 transformações · L2+R2 superataques. Teclado: WASD/setas · J soco · K disparo de Ki · Shift esquiva. No celular, use o direcional para movimentar Bardock e os botões redondos para as ações. Protótipo: sprites reais de caminhada de Bardock integrados.</div>
 </main>
 <script>
 const cv=document.getElementById('game'),ctx=cv.getContext('2d',{alpha:false});
@@ -319,40 +320,49 @@ function render(){ctx.clearRect(0,0,960,540);ctx.save();ctx.translate(-cam.x,-ca
 }
 let lastTime=0;function loop(now=0){const dt=lastTime?(now-lastTime)/1000:1/60;lastTime=now;update(dt);render();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 function setKey(k,v){keys[k]=v}
-let activePadIndex=null,gamepadUnlocked=false,lastPadLabel='Controle não detectado',gamepadDiagError='',gamepadDiagPads=0,gamepadDiagLastPoll=0,gamepadDiagPreviousPoll=0;const gamepadDebug=new URLSearchParams(location.search).has('diagnostico');if(gamepadDebug)document.body.classList.add('gamepad-debug');function renderGamepadDiag(gp){const el=document.getElementById('gamepadDiag');if(!el)return;const mode=standaloneMode()?'PWA instalado':document.body.classList.contains('pseudo-fullscreen')?'Tela cheia Safari':'Safari/navegador';el.textContent=['DIAGNÓSTICO DUALSENSE','Modo: '+mode,'Gamepad API: '+(typeof navigator.getGamepads==='function'?'disponível':'indisponível'),'Documento ativo: '+document.hasFocus(),'Página visível: '+(document.visibilityState==='visible'),'Gamepads retornados: '+gamepadDiagPads,'Conectado: '+(gp.connected?'SIM':'NÃO'),'Índice ativo: '+(activePadIndex??'—'),'Controle: '+(gp.connected?lastPadLabel:'nenhum'),'Último erro: '+(gamepadDiagError||'nenhum'),'Intervalo de leitura: '+gamepadDiagLastPoll.toFixed(1)+' ms','Orientação: '+(matchMedia('(orientation: landscape)').matches?'horizontal':'vertical'),'Tela imersiva: '+(document.body.classList.contains('pseudo-fullscreen')?'sim':'não'),'Layout standalone: '+(document.body.classList.contains('app-standalone-layout')?'sim':'não'),'Controles touch: '+(getComputedStyle(document.querySelector('.controls')).display),'Classe aplicada: '+document.body.classList.contains('dualsense-connected'),'URL: ?diagnostico=1'].join('\n')};
+let activePadIndex=null,gamepadUnlocked=false,lastPadLabel='Controle não detectado',gamepadDiagError='',gamepadDiagPads=0,gamepadDiagLastPoll=0,gamepadDiagPreviousPoll=0;const gamepadDebug=new URLSearchParams(location.search).has('diagnostico');if(gamepadDebug)document.body.classList.add('gamepad-debug');function renderGamepadDiag(gp){const el=document.getElementById('gamepadDiag');if(!el)return;const mode=standaloneMode()?'PWA instalado':document.body.classList.contains('pseudo-fullscreen')?'Tela cheia Safari':'Safari/navegador';el.textContent=['DIAGNÓSTICO DUALSENSE','Modo: '+mode,'Gamepad API: '+(typeof navigator.getGamepads==='function'?'disponível':'indisponível'),'Ativação por gesto: '+gamepadUnlocked,'Documento ativo: '+document.hasFocus(),'Página visível: '+(document.visibilityState==='visible'),'Gamepads retornados: '+gamepadDiagPads,'Conectado: '+(gp.connected?'SIM':'NÃO'),'Índice ativo: '+(activePadIndex??'—'),'Controle: '+(gp.connected?lastPadLabel:'nenhum'),'Último erro: '+(gamepadDiagError||'nenhum'),'Intervalo de leitura: '+gamepadDiagLastPoll.toFixed(1)+' ms','Orientação: '+(matchMedia('(orientation: landscape)').matches?'horizontal':'vertical'),'Tela imersiva: '+(document.body.classList.contains('pseudo-fullscreen')?'sim':'não'),'Layout standalone: '+(document.body.classList.contains('app-standalone-layout')?'sim':'não'),'Controles touch: '+(getComputedStyle(document.querySelector('.controls')).display),'Classe aplicada: '+document.body.classList.contains('dualsense-connected'),'URL: ?diagnostico=1'].join('\n')};
 function readGamepad(){
  const out={x:0,y:0,attack:false,ki:false,dodge:false,jump:false,charge:false,interact:false,l2:false,r2:false,menuHeld:false,face:[false,false,false,false],connected:false};
- if(typeof navigator.getGamepads!=='function'){gamepadDiagError='navigator.getGamepads indisponível';return out}
- let pads=[];try{pads=Array.from(navigator.getGamepads()||[]);gamepadDiagPads=pads.filter(Boolean).length;const pollNow=performance.now();gamepadDiagLastPoll=gamepadDiagPreviousPoll?pollNow-gamepadDiagPreviousPoll:0;gamepadDiagPreviousPoll=pollNow}catch(e){gamepadDiagError=String(e?.message||e);return out}
- let g=(activePadIndex!==null&&pads[activePadIndex]?.connected)?pads[activePadIndex]:pads.find(p=>p&&p.connected);
- if(!g)return out;
- out.connected=true;activePadIndex=g.index;lastPadLabel='DualSense conectado · '+g.buttons.length+' botões';
- const val=i=>{const b=g.buttons[i];return typeof b==='number'?b:(Number(b?.value)||0)};
- const pressed=i=>val(i)>.45||!!g.buttons[i]?.pressed;
- const ax=(g.axes?.[0]||0),ay=(g.axes?.[1]||0),dead=.20;
- out.x=Math.abs(ax)>dead?ax:0;out.y=Math.abs(ay)>dead?ay:0;
- // D-pad é combinado com o analógico, sem perder o valor analógico.
+ if(typeof navigator.getGamepads!=='function'){gamepadDiagError='Gamepad API indisponível neste modo do iOS';return out}
+ let pads=[];try{pads=Array.from(navigator.getGamepads()||[]);gamepadDiagPads=pads.filter(Boolean).length;const now=performance.now();gamepadDiagLastPoll=gamepadDiagPreviousPoll?now-gamepadDiagPreviousPoll:0;gamepadDiagPreviousPoll=now}catch(e){gamepadDiagError=(e?.name||'Erro')+': '+(e?.message||e);return out}
+ let g=(activePadIndex!==null&&pads[activePadIndex]?.connected)?pads[activePadIndex]:null;if(!g)g=pads.find(p=>p&&p.connected);
+ if(!g){activePadIndex=null;return out}
+ out.connected=true;activePadIndex=g.index;lastPadLabel=(g.id||'Controle Bluetooth')+' · '+g.buttons.length+' botões';
+ const val=i=>{const v=g.buttons?.[i];return typeof v==='number'?v:(Number(v?.value)||0)};
+ const pressed=i=>val(i)>.45||!!g.buttons?.[i]?.pressed;
+ const axis=i=>Number.isFinite(g.axes?.[i])?g.axes[i]:0;
+ out.x=Math.abs(axis(0))>.18?axis(0):0;out.y=Math.abs(axis(1))>.18?axis(1):0;
  out.x+=(pressed(15)?1:0)-(pressed(14)?1:0);out.y+=(pressed(13)?1:0)-(pressed(12)?1:0);
- // DualSense / layout padrão PlayStation: X, círculo, quadrado, triângulo.
  out.interact=pressed(0);out.ki=pressed(1);out.attack=pressed(2);out.charge=pressed(3);
- out.dodge=pressed(4);out.jump=pressed(5);
- const trigger=(i,axis)=>g.buttons?.[i]!==undefined?val(i)>.32:(typeof g.axes?.[axis]==='number'&&g.axes[axis]>.25);
- out.l2=trigger(6,4);out.r2=trigger(7,5);out.menuHeld=out.l2||out.r2;
- out.face=[0,3,2,1].map(pressed);
- if(out.menuHeld)out.interact=false;
- return out
+ out.dodge=pressed(4);out.jump=pressed(5);out.l2=val(6)>.25;out.r2=val(7)>.25;out.menuHeld=out.l2||out.r2;
+ out.face=[0,3,2,1].map(pressed);if(out.menuHeld)out.interact=false;return out
 }
-function unlockGamepad(){gamepadUnlocked=true;try{cv.focus({preventScroll:true})}catch(e){cv.focus()}window.focus();readGamepad()}
-cv.setAttribute('tabindex','0');cv.addEventListener('pointerdown',unlockGamepad,{passive:true});
-window.addEventListener('pointerdown',unlockGamepad,{passive:true});
-window.addEventListener('gamepadconnected',e=>{activePadIndex=e.gamepad.index;lastPadLabel='DualSense conectado · '+e.gamepad.buttons.length+' botões';gamepadDiagError='';document.getElementById('goal').textContent=lastPadLabel;unlockGamepad()});
-window.addEventListener('gamepaddisconnected',e=>{if(activePadIndex===e.gamepad.index)activePadIndex=null;document.body.classList.remove('dualsense-connected');document.documentElement.classList.remove('dualsense-connected');const tc=document.querySelector('.controls');if(tc){tc.style.display='';tc.style.visibility='';tc.style.pointerEvents=''}for(const k of Object.keys(gamepadEdge))gamepadEdge[k]=false;document.getElementById('goal').textContent='Controle desconectado'});
-function refreshGamepadAccess(){try{if(typeof navigator.getGamepads==='function'){const pads=Array.from(navigator.getGamepads()||[]);const found=pads.find(p=>p&&p.connected);if(found){activePadIndex=found.index;lastPadLabel='DualSense conectado · '+found.buttons.length+' botões';}}}catch(e){gamepadDiagError=String(e?.message||e)}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){unlockGamepad();refreshGamepadAccess();setTimeout(refreshGamepadAccess,250);setTimeout(refreshGamepadAccess,900)}});
-window.addEventListener('pageshow',()=>{setTimeout(refreshGamepadAccess,150);setTimeout(refreshGamepadAccess,700)});
-window.addEventListener('focus',refreshGamepadAccess);
-window.addEventListener('pointerup',refreshGamepadAccess,{passive:true});
-window.addEventListener('touchend',refreshGamepadAccess,{passive:true});
+function refreshGamepadAccess(){
+ try{
+  if(typeof navigator.getGamepads!=='function'){gamepadDiagError='Gamepad API indisponível neste modo';return}
+  const pads=Array.from(navigator.getGamepads()||[]);gamepadDiagPads=pads.filter(Boolean).length;
+  const found=(activePadIndex!==null&&pads[activePadIndex]?.connected)?pads[activePadIndex]:pads.find(p=>p&&p.connected);
+  if(found){activePadIndex=found.index;lastPadLabel=(found.id||'Controle Bluetooth')+' · '+found.buttons.length+' botões';gamepadDiagError='';document.body.classList.remove('gamepad-needs-activation')}
+ }catch(e){gamepadDiagError=(e?.name||'Erro')+': '+(e?.message||e)}
+}
+function activateGamepadFromGesture(){
+ gamepadUnlocked=true;try{cv.focus({preventScroll:true})}catch(e){try{cv.focus()}catch(_){}}
+ refreshGamepadAccess();readGamepad();
+ let count=0;const retry=()=>{refreshGamepadAccess();const state=readGamepad();if(state.connected){document.body.classList.remove('gamepad-needs-activation');return}if(++count<24)setTimeout(retry,100)};
+ retry();
+}
+cv.setAttribute('tabindex','0');
+document.getElementById('gamepadActivate')?.addEventListener('click',activateGamepadFromGesture);
+cv.addEventListener('pointerdown',activateGamepadFromGesture,{passive:true});
+window.addEventListener('gamepadconnected',e=>{activePadIndex=e.gamepad.index;lastPadLabel=(e.gamepad.id||'DualSense')+' · '+e.gamepad.buttons.length+' botões';gamepadDiagError='';activateGamepadFromGesture()});
+window.addEventListener('gamepaddisconnected',e=>{if(activePadIndex===e.gamepad.index)activePadIndex=null;document.body.classList.remove('dualsense-connected','dualsense-expanded');document.documentElement.classList.remove('dualsense-connected','dualsense-expanded');for(const k of Object.keys(gamepadEdge))gamepadEdge[k]=false;document.getElementById('goal').textContent='Controle desconectado';document.body.classList.add('gamepad-needs-activation')});
+function scheduleGamepadRescan(){[0,120,350,800,1500].forEach(ms=>setTimeout(()=>{refreshGamepadAccess();readGamepad()},ms))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleGamepadRescan()});
+window.addEventListener('pageshow',scheduleGamepadRescan);
+window.addEventListener('focus',scheduleGamepadRescan);
+window.addEventListener('pointerup',()=>{if(!gamepadUnlocked)activateGamepadFromGesture()},{passive:true});
+window.addEventListener('touchend',()=>{if(!gamepadUnlocked)activateGamepadFromGesture()},{passive:true});
+if(standaloneMode())document.body.classList.add('gamepad-needs-activation');
 
 onkeydown=e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))setKey('up',true);if(['arrowdown','s'].includes(k))setKey('down',true);if(['arrowleft','a'].includes(k))setKey('left',true);if(['arrowright','d'].includes(k))setKey('right',true);if(k==='j')strike();if(k==='k')fire();if(k==='shift')dodge();if(k===' ')jump();if(k.startsWith('arrow'))e.preventDefault()};
 onkeyup=e=>{let k=e.key.toLowerCase();if(['arrowup','w'].includes(k))setKey('up',false);if(['arrowdown','s'].includes(k))setKey('down',false);if(['arrowleft','a'].includes(k))setKey('left',false);if(['arrowright','d'].includes(k))setKey('right',false)};
